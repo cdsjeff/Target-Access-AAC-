@@ -1,0 +1,2529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AAC Target Access Demo v1.9</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --ink: #17202a;
+      --muted: #5f6c7b;
+      --accent: #1f6feb;
+      --accent-2: #0a7d3b;
+      --danger: #b42318;
+      --warn: #b54708;
+      --line: #d6dde6;
+      --target: #1f6feb;
+      --target-soft: rgba(31, 111, 235, 0.16);
+      --switch: #111827;
+      --shadow: 0 10px 30px rgba(15, 23, 42, .08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #101828;
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 750;
+      letter-spacing: .01em;
+    }
+
+
+    .header-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .header-link { color:white; text-decoration:none; font-size:13px; font-weight:750; border:1px solid rgba(255,255,255,.35); border-radius:8px; padding:6px 9px; background:rgba(255,255,255,.06); }
+    .header-link:hover, .header-link:focus { background:rgba(255,255,255,.14); outline:none; }
+
+    header .version {
+      font-size: 13px;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(520px, 1fr) 410px;
+      gap: 14px;
+      padding: 14px;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .panel h2 {
+      font-size: 16px;
+      margin: 0;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-section:last-child { border-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 650;
+      color: #344054;
+      margin: 10px 0 5px;
+    }
+
+    input, select, button, textarea {
+      font: inherit;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid #c9d3df;
+      border-radius: 9px;
+      padding: 8px 10px;
+      background: white;
+      color: var(--ink);
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      transform: translateY(1px);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      border: 1px solid #b8c4d3;
+      background: white;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 11px;
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    button.success {
+      background: var(--accent-2);
+      color: white;
+      border-color: var(--accent-2);
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: white;
+      border-color: var(--danger);
+    }
+
+    button:disabled {
+      opacity: .48;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.38;
+      margin-top: 8px;
+    }
+
+    .stage-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .stage-toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: white;
+      border-radius: 14px 14px 0 0;
+    }
+
+    #instruction {
+      font-weight: 750;
+      font-size: 14px;
+      color: #253449;
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 420px;
+      height: auto;
+      background:
+        linear-gradient(90deg, rgba(15, 23, 42, .035) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(15, 23, 42, .035) 1px, transparent 1px),
+        white;
+      background-size: 44px 44px;
+      border-radius: 0;
+      overflow: hidden;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #target {
+      position: absolute;
+      display: none;
+      width: 70px;
+      height: 70px;
+      border-radius: 0;
+      transform: translate(-50%, -50%);
+      background: var(--target);
+      border: 4px solid #0b3b8c;
+      box-shadow: 0 8px 20px rgba(31, 111, 235, .22);
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #target::after {
+      content: none;
+    }
+
+    #dwellProgress {
+      position: absolute;
+      display: none;
+      width: 94px;
+      height: 94px;
+      border-radius: 0;
+      transform: translate(-50%, -50%);
+      border: 7px solid rgba(10, 125, 59, .18);
+      pointer-events: none;
+    }
+
+    #dwellProgress .fill {
+      position: absolute;
+      inset: -7px;
+      border-radius: 0;
+      background: conic-gradient(rgba(10,125,59,.9) 0deg, transparent 0deg);
+      pointer-events: none;
+    }
+
+    #selector {
+      display: none;
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--switch);
+      border: 3px solid white;
+      box-shadow: 0 0 0 3px rgba(17, 24, 39, .25);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    #selector.scan-focus {
+      border-radius: 8px;
+      background: rgba(17, 24, 39, .06);
+      border: 4px solid var(--switch);
+      box-shadow: 0 0 0 4px rgba(17, 24, 39, .18), inset 0 0 0 2px rgba(255,255,255,.9);
+    }
+
+    .scan-controls-block {
+      margin-bottom: 1cm;
+    }
+
+    .scan-controls-block[hidden] { display: none; }
+
+    .scan-control-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .scan-control-row[hidden] { display: none; }
+
+    .scan-control-heading {
+      font-size: 12px;
+      font-weight: 850;
+      color: #344054;
+      margin: 2px 0 -3px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .joystick-control-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .joystick-control-grid[hidden] { display: none; }
+
+    .joystick-control-grid .blank,
+    .scan-control-row .blank { visibility: hidden; }
+
+    #selectorLine {
+      display: none;
+      position: absolute;
+      width: 2px;
+      top: 0;
+      bottom: 0;
+      background: rgba(17, 24, 39, .28);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    #pathCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .feedback {
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      transform: translateX(-50%);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      color: white;
+      display: none;
+      z-index: 10;
+      box-shadow: var(--shadow);
+    }
+
+    .feedback.good { background: var(--accent-2); }
+    .feedback.bad { background: var(--danger); }
+    .feedback.warn { background: var(--warn); }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fbfdff;
+    }
+
+    .metric .label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-bottom: 3px;
+    }
+
+    .metric .value {
+      display: block;
+      font-size: 19px;
+      font-weight: 850;
+      color: #17202a;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 12px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      padding: 7px 6px;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+    th { color: #344054; font-weight: 800; background: #f8fafc; position: sticky; top: 0; }
+
+    .results-table-wrap {
+      max-height: 260px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #174ea6;
+      border: 1px solid #c7dcff;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .saved-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: #fbfdff;
+      display: grid;
+      gap: 4px;
+    }
+
+    .saved-item strong { font-size: 13px; }
+    .saved-item span { font-size: 12px; color: var(--muted); }
+
+    .mode-note {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-left: 4px solid var(--accent);
+      background: #f4f8ff;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #344054;
+      line-height: 1.35;
+    }
+
+
+
+    .side-tabs {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tab-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border-bottom: 1px solid var(--line);
+      background: #f8fafc;
+      border-radius: 14px 14px 0 0;
+      flex: 0 0 auto;
+    }
+
+    .tab-button {
+      border: 0;
+      border-right: 1px solid var(--line);
+      border-radius: 0;
+      background: #f8fafc;
+      padding: 13px 8px;
+      color: #344054;
+      cursor: pointer;
+      font-weight: 850;
+    }
+
+    .tab-button:first-child { border-radius: 14px 0 0 0; }
+    .tab-button:last-child { border-right: 0; border-radius: 0 14px 0 0; }
+
+    .tab-button.active {
+      background: white;
+      color: var(--accent);
+      box-shadow: inset 0 -3px 0 var(--accent);
+    }
+
+    .tab-panel {
+      display: block;
+      min-height: 0;
+      overflow: auto;
+      flex: 1 1 auto;
+    }
+
+    .tab-panel[hidden] { display: none; }
+
+    .test-action-button {
+      width: 100%;
+      font-size: 18px;
+      padding: 13px 10px;
+    }
+
+    .test-status {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fbfdff;
+      display: grid;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .test-status strong {
+      font-size: 13px;
+      color: #344054;
+    }
+
+    .test-status span {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .tab-panel.test-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-panel.test-panel[hidden] {
+      display: none;
+    }
+
+    .test-panel-main {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .test-bottom-controls {
+      flex: 0 0 auto;
+      border-top: 1px solid var(--line);
+      background: #fbfdff;
+      margin-top: auto;
+    }
+
+    .test-button-stack {
+      display: grid;
+      gap: 9px;
+    }
+
+    .test-control-row {
+      margin-top: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .countdown-display {
+      margin: 14px 16px;
+      padding: 18px 12px;
+      border: 1px solid #b7c7dc;
+      border-radius: 16px;
+      background: #f8fbff;
+      text-align: center;
+      box-shadow: inset 0 0 0 1px rgba(31,111,235,.08);
+    }
+
+    .countdown-display[hidden] { display: none; }
+
+    .countdown-number {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: clamp(58px, 10vw, 98px);
+      line-height: .95;
+      font-weight: 950;
+      letter-spacing: .02em;
+      color: #101828;
+    }
+
+    .countdown-caption {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    /* v1.6: Gravar-style rich Notes workspace */
+    .note-pane {
+      flex: 0 0 31%;
+      min-height: 190px;
+      max-height: 38%;
+      border-top: 1px solid var(--line);
+      border-radius: 0 0 14px 14px;
+      background: #fbfdff;
+      display: grid;
+      grid-template-rows: auto minmax(0,1fr);
+      gap: 0;
+    }
+
+    .note-pane.collapsed {
+      flex: 0 0 auto;
+      min-height: 0;
+      display: block;
+    }
+
+    .note-pane.expanded {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      min-height: 0;
+      flex: none;
+      border-top: 0;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      background: #fbfdff;
+    }
+
+    .note-pane.expanded .note-editor-wrap {
+      min-height: 0;
+    }
+
+    .note-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--line);
+      background: #f8fafc;
+      min-height: 36px;
+    }
+
+    .note-title {
+      flex: 0 0 auto;
+      font-size: 13px;
+      font-weight: 850;
+      color: #344054;
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    .note-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .note-format-btn,
+    .note-action-btn,
+    .note-toggle-button,
+    .note-expand-button {
+      min-height: 25px;
+      height: 25px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid #cfd9e6;
+      background: #fff;
+      color: #0f172a;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    .note-format-btn.note-bold { font-weight: 900; }
+    .note-format-btn.note-italic { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
+    .note-color-red { color: #b42318; }
+    .note-color-blue { color: #1f6feb; }
+    .note-color-green { color: #0a7d3b; }
+    .note-color-grey { color: #667085; }
+    .note-color-black { color: #111827; }
+    .note-action-btn.pdf { margin-left: auto; background:#eef6ff; border-color:#b7cff7; color:#174ea6; }
+    .note-action-btn.clear-notes { color:#991b1b; background:#fff7f7; border-color:#fecaca; }
+
+    .note-pane.collapsed .note-tool-format,
+    .note-pane.collapsed .note-editor-wrap,
+    .note-pane.collapsed .note-action-btn:not(.always-visible) {
+      display: none;
+    }
+
+    .note-editor-wrap {
+      min-height: 0;
+      padding: 7px 8px 8px;
+      overflow: hidden;
+      background:#fbfdff;
+    }
+
+    #noteEditor {
+      height: 100%;
+      min-height: 122px;
+      overflow: auto;
+      padding: 9px 10px;
+      border: 1px solid #cfd9e6;
+      border-radius: 9px;
+      background: white;
+      outline: none;
+      font: 14px "Courier New", Courier, monospace;
+      line-height: 1.3;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+    }
+
+    #noteEditor:empty::before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+    }
+
+    #noteEditor:focus {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 1px rgba(37,99,235,.20);
+    }
+
+    #noteEditor p { margin: 0 0 .45em; }
+    #noteEditor ul, #noteEditor ol { margin: .2em 0 .5em 1.5em; }
+    #noteEditor .inserted-results h3 { margin: .35em 0 .2em; font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    #noteEditor .inserted-results table { border-collapse: collapse; width: 100%; margin: .35em 0 .7em; font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size: 12px; }
+    #noteEditor .inserted-results th, #noteEditor .inserted-results td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; white-space: normal; }
+    #noteEditor .inserted-results th { background: #f8fafc; }
+
+
+    .png-export-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 5px 7px;
+      background: #f8fafc;
+    }
+    .png-export-controls label {
+      margin: 0;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .png-export-controls select {
+      width: auto;
+      min-width: 76px;
+      padding: 5px 7px;
+    }
+
+    @media (max-width: 1120px) {
+      main { grid-template-columns: minmax(420px, 1fr) 390px; }
+      #stage { min-height: 380px; }
+    }
+
+    @media (max-width: 760px) {
+      header { align-items: flex-start; flex-direction: column; gap: 4px; }
+      main { grid-template-columns: 1fr; padding: 8px; }
+      #stage { min-height: 360px; height: 52vh; }
+      .note-pane { max-height: none; }
+      .stage-toolbar { grid-template-columns: 1fr; }
+      .row, .metric-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AAC Target Access Demo</h1>
+    <div class="header-tools"><a class="header-link" href="GETTING_STARTED_AAC_Target_Access_v1_8.html" target="_blank" rel="noopener">Getting Started</a><a class="header-link" href="HELP_AAC_Target_Access_v1_8.html" target="_blank" rel="noopener">Help</a><div class="version">v1.9 · adjustable Target Display PNG export</div></div>
+  </header>
+
+  <main>
+    <section class="panel stage-wrap">
+      <div class="stage-toolbar">
+        <div id="instruction">Choose settings and start a test.</div>
+        <span id="modePill" class="pill">Ready</span>
+        <span id="targetsLeftPill" class="pill">Targets left: —</span>
+      </div>
+      <div id="stage" tabindex="0" aria-label="Target test area">
+        <canvas id="pathCanvas"></canvas>
+        <div id="target" aria-label="blank target"></div>
+        <div id="dwellProgress"><div class="fill"></div></div>
+        <div id="selectorLine"></div>
+        <div id="selector"></div>
+        <div id="feedback" class="feedback"></div>
+      </div>
+      <section id="notePane" class="note-pane" aria-label="Rich assessment notes">
+        <div class="note-bar">
+          <span class="note-title">Notes</span>
+          <div class="note-toolbar" aria-label="Notes formatting toolbar">
+            <button id="noteBoldBtn" class="note-format-btn note-tool-format note-bold" type="button" title="Bold selected note text"><b>B</b></button>
+            <button id="noteItalicBtn" class="note-format-btn note-tool-format note-italic" type="button" title="Italicize selected note text"><i>I</i></button>
+            <button id="noteRedBtn" class="note-format-btn note-tool-format note-color-red" type="button" title="Color selected note text red">Red</button>
+            <button id="noteBlueBtn" class="note-format-btn note-tool-format note-color-blue" type="button" title="Color selected note text blue">Blue</button>
+            <button id="noteGreenBtn" class="note-format-btn note-tool-format note-color-green" type="button" title="Color selected note text green">Green</button>
+            <button id="noteGreyBtn" class="note-format-btn note-tool-format note-color-grey" type="button" title="Color selected note text grey">Grey</button>
+            <button id="noteBlackBtn" class="note-format-btn note-tool-format note-color-black" type="button" title="Color selected note text black">Black</button>
+            <button id="noteClearFormatBtn" class="note-format-btn note-tool-format" type="button" title="Clear formatting from selected note text">Clear fmt</button>
+            <button id="exportNotesPdfBtn" class="note-action-btn pdf always-visible" type="button" title="Open a print-ready copy of the notes so it can be saved as PDF">Export Notes PDF</button>
+            <button id="clearNotesBtn" class="note-action-btn clear-notes" type="button" title="Clear all notes">Clear notes</button>
+            <button id="toggleNoteBtn" class="note-toggle-button always-visible" type="button">Hide</button>
+            <button id="expandNoteBtn" class="note-expand-button always-visible" type="button" title="Expand Notes to fill the full height of the left workspace">Expand</button>
+          </div>
+        </div>
+        <div class="note-editor-wrap">
+          <div id="noteEditor" class="rich-notes" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-placeholder="Assessment notes"></div>
+        </div>
+      </section>
+    </section>
+
+    <aside class="panel side-tabs" aria-label="Test controls and results">
+      <div class="tab-list" role="tablist" aria-label="Side panel tabs">
+        <button class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="tab-test" data-tab="test">Test</button>
+        <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-settings" data-tab="settings">Settings</button>
+        <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-results" data-tab="results">Results</button>
+      </div>
+
+      <section id="tab-test" class="tab-panel test-panel" role="tabpanel">
+        <div class="test-panel-main">
+          <h2>Run Test</h2>
+          <div class="panel-section">
+            <div class="test-status" style="margin-top:0;">
+              <strong>Current mode</strong>
+              <span id="testModeText">Choose an access method in Settings.</span>
+            </div>
+            <div class="hint">
+              Switch input is mapped to <strong>Space</strong> or <strong>Enter</strong>. A hardware switch that sends either key should work in browser focus.
+            </div>
+          </div>
+
+          <div id="countdownDisplay" class="countdown-display" hidden aria-live="polite">
+            <span id="countdownNumber" class="countdown-number">5</span>
+            <span class="countdown-caption">Starting test</span>
+          </div>
+
+          <div class="panel-section">
+            <h2 style="border:0;padding:0 0 6px 0;">During Test</h2>
+            <p class="hint" style="margin:0 0 8px;">
+              Pointer click/touch: select the target directly. Dwell: hold the pointer inside the target. Pointer+switch: move into the target, then activate Space/Enter. Switch timing: press when the moving selector crosses the target. Two-switch step scan uses Step and Select only; three-switch step scan uses Down, Step, and Select. Joystick: use arrow directions and Select.
+            </p>
+          </div>
+        </div>
+
+        <div class="panel-section test-bottom-controls" aria-label="Test interface controls">
+          <div class="test-button-stack">
+            <div id="scanControlsBlock" class="scan-controls-block" hidden>
+              <div id="scanControlHeading" class="scan-control-heading" hidden>Scan controls</div>
+              <div id="switchTimingControls" class="scan-control-row" hidden>
+                <button class="blank" type="button" tabindex="-1" aria-hidden="true">•</button>
+                <button id="scanTimingSelectBtn" type="button" class="success" disabled>Switch / Space</button>
+                <button class="blank" type="button" tabindex="-1" aria-hidden="true">•</button>
+              </div>
+              <div id="stepScanControls" class="scan-control-row" hidden>
+                <button id="scanBackBtn" type="button" disabled>Down / ↓</button>
+                <button id="scanStepBtn" type="button" disabled>Step / Space</button>
+                <button id="scanSelectBtn" type="button" class="success" disabled>Select / Enter</button>
+              </div>
+              <div id="joystickControls" class="joystick-control-grid" hidden>
+              <button class="blank" type="button" tabindex="-1" aria-hidden="true">•</button>
+              <button id="joyUpBtn" type="button" disabled>↑</button>
+              <button class="blank" type="button" tabindex="-1" aria-hidden="true">•</button>
+              <button id="joyLeftBtn" type="button" disabled>←</button>
+              <button id="joySelectBtn" type="button" class="success" disabled>Select</button>
+              <button id="joyRightBtn" type="button" disabled>→</button>
+              <button class="blank" type="button" tabindex="-1" aria-hidden="true">•</button>
+              <button id="joyDownBtn" type="button" disabled>↓</button>
+                <button class="blank" type="button" tabindex="-1" aria-hidden="true">•</button>
+              </div>
+            </div>
+            <button id="switchBtn" class="success test-action-button" disabled>Switch / Space</button>
+            <div class="button-row test-control-row">
+              <button id="startBtn" class="primary">Start Test</button>
+              <button id="pauseBtn" disabled>Pause</button>
+              <button id="resetBtn">Reset</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="tab-panel" role="tabpanel" hidden>
+        <h2>Settings</h2>
+        <div class="panel-section">
+          <label for="testType">Target test</label>
+          <select id="testType">
+            <option value="random" selected>Random targets</option>
+            <option value="quadrant25">25-trial quadrant set: 5 per region</option>
+            <option value="corners">Corners: four corner targets</option>
+            <option value="outer8">Eight-position target test</option>
+            <option value="regional">Regional target test</option>
+          </select>
+          <div id="testTypeNote" class="mode-note"></div>
+
+          <div id="regionalSelectorWrap" hidden>
+            <label for="regionalRegion">Regional target area</label>
+            <select id="regionalRegion">
+              <option value="upperLeft">Upper left</option>
+              <option value="upperRight">Upper right</option>
+              <option value="lowerLeft">Lower left</option>
+              <option value="lowerRight">Lower right</option>
+              <option value="middle" selected>Middle</option>
+            </select>
+          </div>
+
+          <label for="mode">Access method / task mode</label>
+          <select id="mode">
+            <option value="click">Pointer click / touch</option>
+            <option value="dwell">Head/eye pointer + dwell</option>
+            <option value="pointerSwitch">Head/eye pointer + switch</option>
+            <option value="switchTiming">Single-switch timing</option>
+            <option value="twoSwitchStep">Two-switch step scan</option>
+            <option value="threeSwitchStep">Three-switch step scan</option>
+            <option value="joystickSelect">4-direction joystick + select</option>
+          </select>
+          <div id="modeNote" class="mode-note"></div>
+
+          <div class="row">
+            <div>
+              <label for="targetCount">Number of targets</label>
+              <input id="targetCount" type="number" min="1" max="200" value="8" />
+            </div>
+            <div>
+              <label for="targetSize">Target side length</label>
+              <input id="targetSize" type="number" min="20" max="180" value="70" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="dwellMs">Dwell time, ms</label>
+              <input id="dwellMs" type="number" min="100" max="5000" step="50" value="900" />
+            </div>
+            <div>
+              <label for="switchSpeed">Switch selector speed, px/sec</label>
+              <input id="switchSpeed" type="number" min="40" max="900" step="10" value="260" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="testLabel">Test label</label>
+              <input id="testLabel" type="text" placeholder="e.g., eye dwell 900 ms" />
+            </div>
+            <div>
+              <label for="participantLabel">Participant/device</label>
+              <input id="participantLabel" type="text" placeholder="optional" />
+            </div>
+          </div>
+
+          <label><input id="showPath" type="checkbox" checked /> Show pointer path</label>
+          <label><input id="audioFeedback" type="checkbox" /> Audio feedback</label>
+        </div>
+      </section>
+
+      <section id="tab-results" class="tab-panel" role="tabpanel" hidden>
+        <h2>Live Results</h2>
+        <div class="panel-section">
+          <div class="metric-grid">
+            <div class="metric"><span class="label">Elapsed</span><span id="mElapsed" class="value">0.00 s</span></div>
+            <div class="metric"><span class="label">Completed</span><span id="mCompleted" class="value">0 / 0</span></div>
+            <div class="metric"><span class="label">Correct targets</span><span id="mHits" class="value">0</span></div>
+            <div class="metric"><span class="label">Errors</span><span id="mErrors" class="value">0</span></div>
+            <div class="metric"><span class="label">Accuracy</span><span id="mAccuracy" class="value">—</span></div>
+            <div class="metric"><span class="label">Mean time/target</span><span id="mMeanTime" class="value">—</span></div>
+            <div class="metric"><span class="label">Selections</span><span id="mSelections" class="value">0</span></div>
+            <div class="metric"><span class="label">Mean selections/target</span><span id="mSelectionsPerTarget" class="value">—</span></div>
+            <div class="metric"><span class="label">Median selections/target</span><span id="mMedianSelectionsPerTarget" class="value">—</span></div>
+            <div class="metric"><span class="label">Selection rate</span><span id="mSelectionRate" class="value">—</span></div>
+            <div class="metric"><span class="label">Target entries</span><span id="mEntries" class="value">0</span></div>
+            <div class="metric"><span class="label">Path distance</span><span id="mPath" class="value">0 px</span></div>
+            <div class="metric"><span class="label">Switch timing error</span><span id="mSwitchError" class="value">—</span></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="button-row">
+            <button id="exportCsvBtn" disabled>Export CSV</button>
+            <button id="exportJsonBtn" disabled>Export JSON</button>
+            <button id="copySummaryBtn" disabled>Copy Summary</button>
+            <button id="sendResultsToNotesBtn" disabled>Send Results to Notes</button>
+            <div class="png-export-controls">
+              <label for="pngScale">PNG size</label>
+              <select id="pngScale" title="Scale the exported Target Display PNG while preserving the original aspect ratio">
+                <option value="0.5">50%</option>
+                <option value="0.75">75%</option>
+                <option value="1" selected>100%</option>
+                <option value="1.25">125%</option>
+                <option value="1.5">150%</option>
+                <option value="2">200%</option>
+              </select>
+            </div>
+            <button id="exportPngBtn" disabled>Export Target PNG</button>
+          </div>
+          <div id="summaryText" class="hint"></div>
+          <div class="results-table-wrap">
+            <table id="resultsTable">
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th>Time</th>
+                  <th>Errors</th>
+                  <th>Entries</th>
+                  <th>Select</th>
+                  <th>Path</th>
+                  <th>Switch Err</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2 style="border:0;padding:0 0 6px 0;">Saved Local Tests</h2>
+          <div class="hint">Saved in this browser only. Export CSV for durable storage.</div>
+          <div class="button-row">
+            <button id="clearSavedBtn">Clear Saved</button>
+          </div>
+          <div id="savedList" class="saved-list"></div>
+        </div>
+      </section>
+
+
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        testType: $('testType'), testTypeNote: $('testTypeNote'), regionalSelectorWrap: $('regionalSelectorWrap'), regionalRegion: $('regionalRegion'), mode: $('mode'), modeNote: $('modeNote'), testModeText: $('testModeText'), targetCount: $('targetCount'), targetSize: $('targetSize'), dwellMs: $('dwellMs'), switchSpeed: $('switchSpeed'),
+        testLabel: $('testLabel'), participantLabel: $('participantLabel'), showPath: $('showPath'), audioFeedback: $('audioFeedback'),
+        startBtn: $('startBtn'), pauseBtn: $('pauseBtn'), resetBtn: $('resetBtn'), switchBtn: $('switchBtn'), scanControlsBlock: $('scanControlsBlock'), scanControlHeading: $('scanControlHeading'), switchTimingControls: $('switchTimingControls'), scanTimingSelectBtn: $('scanTimingSelectBtn'), stepScanControls: $('stepScanControls'), scanBackBtn: $('scanBackBtn'), scanStepBtn: $('scanStepBtn'), scanSelectBtn: $('scanSelectBtn'), joystickControls: $('joystickControls'), joyUpBtn: $('joyUpBtn'), joyDownBtn: $('joyDownBtn'), joyLeftBtn: $('joyLeftBtn'), joyRightBtn: $('joyRightBtn'), joySelectBtn: $('joySelectBtn'), clearSavedBtn: $('clearSavedBtn'),
+        instruction: $('instruction'), modePill: $('modePill'), targetsLeftPill: $('targetsLeftPill'), stage: $('stage'), target: $('target'), pathCanvas: $('pathCanvas'),
+        dwellProgress: $('dwellProgress'), selector: $('selector'), selectorLine: $('selectorLine'), feedback: $('feedback'),
+        countdownDisplay: $('countdownDisplay'), countdownNumber: $('countdownNumber'), notePane: $('notePane'), noteEditor: $('noteEditor'),
+        noteBoldBtn: $('noteBoldBtn'), noteItalicBtn: $('noteItalicBtn'), noteRedBtn: $('noteRedBtn'), noteBlueBtn: $('noteBlueBtn'), noteGreenBtn: $('noteGreenBtn'), noteGreyBtn: $('noteGreyBtn'), noteBlackBtn: $('noteBlackBtn'), noteClearFormatBtn: $('noteClearFormatBtn'), exportNotesPdfBtn: $('exportNotesPdfBtn'), clearNotesBtn: $('clearNotesBtn'), toggleNoteBtn: $('toggleNoteBtn'), expandNoteBtn: $('expandNoteBtn'),
+        mElapsed: $('mElapsed'), mCompleted: $('mCompleted'), mHits: $('mHits'), mErrors: $('mErrors'), mAccuracy: $('mAccuracy'), mMeanTime: $('mMeanTime'),
+        mSelections: $('mSelections'), mSelectionsPerTarget: $('mSelectionsPerTarget'), mMedianSelectionsPerTarget: $('mMedianSelectionsPerTarget'), mSelectionRate: $('mSelectionRate'), mEntries: $('mEntries'), mPath: $('mPath'), mSwitchError: $('mSwitchError'),
+        exportCsvBtn: $('exportCsvBtn'), exportJsonBtn: $('exportJsonBtn'), copySummaryBtn: $('copySummaryBtn'), sendResultsToNotesBtn: $('sendResultsToNotesBtn'), pngScale: $('pngScale'), exportPngBtn: $('exportPngBtn'), summaryText: $('summaryText'),
+        resultsBody: document.querySelector('#resultsTable tbody'), savedList: $('savedList')
+      };
+
+      const modeNotes = {
+        click: 'Pointer click/touch mode follows AIM-style target acquisition: move to each target and click or tap it. Off-target clicks are errors; the target remains until selected.',
+        dwell: 'Dwell mode is intended for head or eye tracking when the device controls the system pointer. Hold the pointer inside the target until the dwell timer completes.',
+        pointerSwitch: 'Pointer+switch mode separates aiming from selection. Move the pointer into the target using head/eye/mouse control, then press Space, Enter, or the Switch button.',
+        switchTiming: 'Single-switch timing mode does not use scanning. A selector moves across the row; press the switch when it is inside the target window.',
+        twoSwitchStep: 'Two-switch step scan uses two controls only: Step advances focus through a fixed scan order; Select chooses the focused target. Keyboard mapping: Space or Right Arrow steps forward; Enter selects. Down Arrow is not used in this mode.',
+        threeSwitchStep: 'Three-switch step scan uses three separate controls: Down moves the focus to the next row, Space or Right Arrow steps forward, and Enter selects.',
+        joystickSelect: '4-direction joystick + select moves the focus box up, down, left, and right. Keyboard mapping: arrow keys move; Space or Enter selects.'
+      };
+
+      const modeLabels = {
+        click: 'Pointer click/touch',
+        dwell: 'Head/eye pointer + dwell',
+        pointerSwitch: 'Head/eye pointer + switch',
+        switchTiming: 'Single-switch timing',
+        twoSwitchStep: 'Two-switch step scan',
+        threeSwitchStep: 'Three-switch step scan',
+        joystickSelect: '4-direction joystick + select'
+      };
+
+      const targetTestLabels = {
+        random: 'Random targets',
+        quadrant25: '25-trial quadrant set',
+        corners: 'Corners sequence',
+        outer8: 'Eight-position target test',
+        regional: 'Regional target test'
+      };
+
+      const targetTestNotes = {
+        random: 'Targets appear in random locations within the testing area.',
+        quadrant25: 'Twenty-five targets: five each in upper-left, upper-right, lower-left, lower-right, and middle. The first five are anchor targets; the remaining targets are randomly distributed within the same regions.',
+        corners: 'Four measured targets appear at the upper-left, upper-right, lower-left, and lower-right corners.',
+        outer8: 'Eight fixed outer positions are tested. Each measured trial begins from the center: center → outer target → return to center, then the next outer position is tested.',
+        regional: 'Choose one region—upper left, upper right, lower left, lower right, or middle—and test randomly placed targets only within that region.'
+      };
+
+      let state = emptyState();
+      let lastCompletedRecord = null;
+      let rafId = null;
+      let liveTimer = null;
+      let audioCtx = null;
+      let countdownInterval = null;
+      let countdownFinishTimer = null;
+      let countdownActive = false;
+
+      function emptyState() {
+        return {
+          running: false,
+          paused: false,
+          settings: {},
+          testId: '',
+          testStart: 0,
+          pauseStarted: 0,
+          pausedTotal: 0,
+          currentIndex: 0,
+          measuredIndex: 0,
+          targetQueue: [],
+          target: null,
+          trialStart: 0,
+          currentTrial: null,
+          results: [],
+          totals: {
+            hits: 0,
+            errors: 0,
+            selections: 0,
+            entries: 0,
+            pathDistance: 0,
+            dwellCancels: 0,
+            missedTargets: 0
+          },
+          pointer: {
+            last: null,
+            inside: false
+          },
+          dwell: {
+            active: false,
+            started: 0
+          },
+          switchMotion: {
+            start: 0,
+            x: 0,
+            y: 0,
+            done: false
+          },
+          scan: {
+            cells: [],
+            index: 0,
+            cols: 0,
+            rows: 0
+          }
+        };
+      }
+
+      function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+      function now() { return performance.now(); }
+      function fmtSec(ms) { return `${(ms / 1000).toFixed(2)} s`; }
+      function fmtPct(v) { return Number.isFinite(v) ? `${v.toFixed(1)}%` : '—'; }
+      function uuid() { return `aac-target-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`; }
+
+      function isStepScanMode(mode) { return mode === 'twoSwitchStep' || mode === 'threeSwitchStep'; }
+      function isGridFocusMode(mode) { return isStepScanMode(mode) || mode === 'joystickSelect'; }
+      function isScanControlMode(mode) { return mode === 'switchTiming' || isStepScanMode(mode) || mode === 'joystickSelect'; }
+
+      function usesSwitchButton(mode) { return mode === 'pointerSwitch' || mode === 'switchTiming'; }
+
+      function syncPointerPathForMode() {
+        const mode = state.settings?.mode || els.mode?.value;
+        const scanning = isScanControlMode(mode);
+        if (scanning && els.showPath) els.showPath.checked = false;
+        if (els.showPath) els.showPath.disabled = scanning;
+        if (scanning) clearCanvas();
+      }
+
+      function getStageRect() { return els.stage.getBoundingClientRect(); }
+
+      function resizeCanvas() {
+        const rect = getStageRect();
+        const dpr = window.devicePixelRatio || 1;
+        els.pathCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        els.pathCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        els.pathCanvas.style.width = `${rect.width}px`;
+        els.pathCanvas.style.height = `${rect.height}px`;
+        const ctx = els.pathCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function clearCanvas() {
+        const ctx = els.pathCanvas.getContext('2d');
+        const rect = getStageRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+      }
+
+      function drawPathSegment(a, b) {
+        if (!els.showPath.checked) return;
+        const ctx = els.pathCanvas.getContext('2d');
+        ctx.save();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(31, 111, 235, .42)';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function playTone(kind = 'good') {
+        if (!els.audioFeedback.checked) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = kind === 'good' ? 660 : kind === 'warn' ? 360 : 180;
+          gain.gain.value = 0.05;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.08);
+        } catch (e) {
+          // Audio is optional; ignore browser restrictions.
+        }
+      }
+
+      function showFeedback(text, kind = 'good', ms = 450) {
+        els.feedback.textContent = text;
+        els.feedback.className = `feedback ${kind}`;
+        els.feedback.style.display = 'block';
+        window.clearTimeout(showFeedback.timer);
+        showFeedback.timer = window.setTimeout(() => { els.feedback.style.display = 'none'; }, ms);
+      }
+
+      function updateModeNote() {
+        const note = modeNotes[els.mode.value] || '';
+        els.modeNote.textContent = note;
+        els.modePill.textContent = modeLabels[els.mode.value];
+        if (els.testModeText) {
+          const testLabel = targetTestLabels[els.testType?.value] || 'Target test';
+          els.testModeText.textContent = `${testLabel} · ${note}`;
+        }
+      }
+
+      function updateTestTypeNote() {
+        const testType = els.testType?.value || 'random';
+        if (els.testTypeNote) els.testTypeNote.textContent = targetTestNotes[testType] || '';
+        if (!els.targetCount) return;
+        if (els.regionalSelectorWrap) els.regionalSelectorWrap.hidden = testType !== 'regional';
+        if (testType === 'corners') {
+          els.targetCount.value = 4;
+          els.targetCount.disabled = true;
+        } else if (testType === 'quadrant25') {
+          els.targetCount.value = 25;
+          els.targetCount.disabled = true;
+        } else if (testType === 'outer8') {
+          els.targetCount.value = 8;
+          els.targetCount.disabled = true;
+        } else {
+          const wasFixedCount = els.targetCount.disabled || ['4','8','25'].includes(String(els.targetCount.value));
+          els.targetCount.disabled = false;
+          if (wasFixedCount) els.targetCount.value = 8;
+        }
+        updateModeNote();
+      }
+
+      function readSettings() {
+        const rect = getStageRect();
+        const sideLength = clamp(parseInt(els.targetSize.value || '70', 10), 20, 180);
+        const testType = els.testType?.value || 'random';
+        const requestedCount = clamp(parseInt(els.targetCount.value || '8', 10), 1, 200);
+        const measuredTargetCount = testType === 'corners' ? 4 : (testType === 'quadrant25' ? 25 : (testType === 'outer8' ? 8 : requestedCount));
+        return {
+          testType,
+          regionalRegion: els.regionalRegion?.value || 'middle',
+          testTypeLabel: targetTestLabels[testType] || 'Target test',
+          mode: els.mode.value,
+          modeLabel: modeLabels[els.mode.value],
+          targetCount: measuredTargetCount,
+          targetSideLength: sideLength,
+          targetHalfSize: sideLength / 2,
+          dwellMs: clamp(parseInt(els.dwellMs.value || '900', 10), 100, 5000),
+          switchSpeed: clamp(parseInt(els.switchSpeed.value || '260', 10), 40, 900),
+          testLabel: els.testLabel.value.trim(),
+          participantLabel: els.participantLabel.value.trim(),
+          stageWidth: Math.round(rect.width),
+          stageHeight: Math.round(rect.height),
+          createdAt: new Date().toISOString()
+        };
+      }
+
+      function setRunningControls(running) {
+        const mode = state.settings?.mode || els.mode.value;
+        const stepMode = isStepScanMode(mode);
+        const timingMode = mode === 'switchTiming';
+        const joystickMode = mode === 'joystickSelect';
+        const switchMode = usesSwitchButton(mode);
+        const scanMode = isScanControlMode(mode);
+
+        syncPointerPathForMode();
+        if (els.scanControlsBlock) els.scanControlsBlock.hidden = !scanMode;
+        if (els.scanControlHeading) els.scanControlHeading.hidden = !scanMode;
+        if (els.switchTimingControls) els.switchTimingControls.hidden = !timingMode;
+        if (els.stepScanControls) els.stepScanControls.hidden = !stepMode;
+        if (els.scanBackBtn) els.scanBackBtn.hidden = mode !== 'threeSwitchStep';
+        if (els.joystickControls) els.joystickControls.hidden = !joystickMode;
+        if (els.switchBtn) els.switchBtn.hidden = stepMode || joystickMode || timingMode;
+
+        if (countdownActive) {
+          els.startBtn.disabled = true;
+          els.pauseBtn.disabled = true;
+          els.resetBtn.disabled = false;
+          els.switchBtn.disabled = true;
+          [els.scanTimingSelectBtn, els.scanBackBtn, els.scanStepBtn, els.scanSelectBtn, els.joyUpBtn, els.joyDownBtn, els.joyLeftBtn, els.joyRightBtn, els.joySelectBtn].forEach(btn => { if (btn) btn.disabled = true; });
+          return;
+        }
+        const disabled = !running || state.paused;
+        els.startBtn.disabled = running;
+        els.pauseBtn.disabled = !running;
+        els.resetBtn.disabled = false;
+        els.switchBtn.disabled = disabled || !switchMode;
+        if (els.scanTimingSelectBtn) els.scanTimingSelectBtn.disabled = disabled || !timingMode;
+        if (els.scanBackBtn) els.scanBackBtn.disabled = disabled || mode !== 'threeSwitchStep';
+        if (els.scanStepBtn) els.scanStepBtn.disabled = disabled || !stepMode;
+        if (els.scanSelectBtn) els.scanSelectBtn.disabled = disabled || !stepMode;
+        [els.joyUpBtn, els.joyDownBtn, els.joyLeftBtn, els.joyRightBtn, els.joySelectBtn].forEach(btn => { if (btn) btn.disabled = disabled || !joystickMode; });
+        const exportReady = hasExportableRecord();
+        els.exportCsvBtn.disabled = !exportReady;
+        els.exportJsonBtn.disabled = !exportReady;
+        els.copySummaryBtn.disabled = !exportReady;
+        if (els.sendResultsToNotesBtn) els.sendResultsToNotesBtn.disabled = !exportReady;
+        if (els.exportPngBtn) els.exportPngBtn.disabled = !exportReady;
+      }
+
+      function startTest() {
+        if (state.running || countdownActive) return;
+        selectTab('test');
+        setNoteHidden(true);
+        startCountdown();
+      }
+
+      function startCountdown() {
+        cancelCountdown();
+        countdownActive = true;
+        let count = 5;
+        els.countdownNumber.textContent = String(count);
+        els.countdownDisplay.hidden = false;
+        els.instruction.textContent = `Starting test in ${count} seconds.`;
+        els.startBtn.disabled = true;
+        els.pauseBtn.disabled = true;
+        els.switchBtn.disabled = true;
+        els.resetBtn.disabled = false;
+        els.stage.focus({ preventScroll: true });
+        countdownInterval = window.setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            els.countdownNumber.textContent = String(count);
+            els.instruction.textContent = `Starting test in ${count} seconds.`;
+          } else {
+            window.clearInterval(countdownInterval);
+            countdownInterval = null;
+            els.countdownNumber.textContent = 'GO';
+            els.instruction.textContent = 'Starting test.';
+            countdownFinishTimer = window.setTimeout(() => {
+              countdownActive = false;
+              els.countdownDisplay.hidden = true;
+              beginTest();
+            }, 350);
+          }
+        }, 1000);
+      }
+
+      function cancelCountdown() {
+        if (countdownInterval) window.clearInterval(countdownInterval);
+        if (countdownFinishTimer) window.clearTimeout(countdownFinishTimer);
+        countdownInterval = null;
+        countdownFinishTimer = null;
+        countdownActive = false;
+        if (els.countdownDisplay) els.countdownDisplay.hidden = true;
+      }
+
+      function beginTest() {
+        resizeCanvas();
+        clearCanvas();
+        state = emptyState();
+        state.settings = readSettings();
+        state.targetQueue = buildTargetQueue(state.settings.targetCount);
+        state.settings.queueCount = state.targetQueue.length || state.settings.targetCount;
+        state.running = true;
+        state.testId = uuid();
+        state.testStart = now();
+        state.currentIndex = 0;
+        els.resultsBody.innerHTML = '';
+        els.summaryText.textContent = '';
+        els.pauseBtn.textContent = 'Pause';
+        setRunningControls(true);
+        els.stage.focus({ preventScroll: true });
+        liveTimer = window.setInterval(updateLiveMetrics, 100);
+        showNextTarget();
+      }
+
+      function resetTest() {
+        cancelCountdown();
+        stopAnimation();
+        window.clearInterval(liveTimer);
+        state = emptyState();
+        els.target.style.display = 'none';
+        els.dwellProgress.style.display = 'none';
+        hideScanFocus();
+        els.selector.style.display = 'none';
+        els.selectorLine.style.display = 'none';
+        els.feedback.style.display = 'none';
+        els.instruction.textContent = 'Choose settings and start a test.';
+        els.targetsLeftPill.textContent = 'Targets left: —';
+        els.pauseBtn.textContent = 'Pause';
+        resizeCanvas();
+        clearCanvas();
+        updateLiveMetrics();
+        setRunningControls(false);
+      }
+
+      function togglePause() {
+        if (!state.running) return;
+        state.paused = !state.paused;
+        if (state.paused) {
+          state.pauseStarted = now();
+          stopAnimation();
+          cancelDwell(true);
+          els.pauseBtn.textContent = 'Resume';
+          els.instruction.textContent = 'Paused.';
+        } else {
+          const pausedFor = now() - state.pauseStarted;
+          state.pausedTotal += pausedFor;
+          state.trialStart += pausedFor;
+          if (state.currentTrial) state.currentTrial.startedAt += pausedFor;
+          els.pauseBtn.textContent = 'Pause';
+          els.instruction.textContent = t.centerStep ? (t.centerKind === 'start' ? `Move to center to begin outer target ${t.outerTrial}.` : `Return to center after outer target ${t.outerTrial}.`) : instructionForMode();
+          if (state.settings.mode === 'switchTiming') animateSwitchSelector();
+        }
+        setRunningControls(true);
+      }
+
+      function instructionForMode() {
+        switch (state.settings.mode) {
+          case 'click': return 'Select each target by clicking or tapping it.';
+          case 'dwell': return `Hold the pointer inside each target for ${state.settings.dwellMs} ms.`;
+          case 'pointerSwitch': return 'Move the pointer into the target, then press Space, Enter, or Switch.';
+          case 'switchTiming': return 'Press Space, Enter, or Switch when the moving selector is inside the target.';
+          case 'twoSwitchStep': return 'Use Step to move the focus box through the grid; use Select when the focus is on the target.';
+          case 'threeSwitchStep': return 'Use Down to move the focus to the next row, Step to move across items, and Select when the focus is on the target.';
+          case 'joystickSelect': return 'Use the four directions to move the focus box; use Select when the focus is on the target.';
+          default: return 'Select each target.';
+        }
+      }
+
+      function randomTarget() {
+        const rect = getStageRect();
+        const r = state.settings.targetHalfSize;
+        const pad = r + 18;
+        const x = pad + Math.random() * Math.max(1, rect.width - pad * 2);
+        const y = pad + Math.random() * Math.max(1, rect.height - pad * 2);
+        return { x, y, r, sideLength: state.settings.targetSideLength, role: 'random' };
+      }
+
+      function targetAtRelative(rx, ry, role = '') {
+        const rect = getStageRect();
+        const r = state.settings.targetHalfSize;
+        const pad = r + 18;
+        const x = pad + clamp(rx, 0, 1) * Math.max(1, rect.width - pad * 2);
+        const y = pad + clamp(ry, 0, 1) * Math.max(1, rect.height - pad * 2);
+        return { x, y, r, sideLength: state.settings.targetSideLength, role };
+      }
+
+      function regionRandomTarget(region, role = '') {
+        const ranges = {
+          upperLeft: [0, .42, 0, .42],
+          upperRight: [.58, 1, 0, .42],
+          lowerLeft: [0, .42, .58, 1],
+          lowerRight: [.58, 1, .58, 1],
+          middle: [.36, .64, .36, .64]
+        };
+        const [x0, x1, y0, y1] = ranges[region] || ranges.middle;
+        const rx = x0 + Math.random() * (x1 - x0);
+        const ry = y0 + Math.random() * (y1 - y0);
+        return targetAtRelative(rx, ry, role || region);
+      }
+
+      function outerRingTarget(role = 'outer-ring') {
+        const choices = [[0,0],[.5,0],[1,0],[0,.5],[1,.5],[0,1],[.5,1],[1,1]];
+        const [rx, ry] = choices[Math.floor(Math.random() * choices.length)];
+        return targetAtRelative(rx, ry, role);
+      }
+
+      function fixedOuter8Queue() {
+        const positions = [
+          [0,0,'upper-left corner'], [.5,0,'top midpoint'], [1,0,'upper-right corner'],
+          [1,.5,'right midpoint'], [1,1,'lower-right corner'], [.5,1,'bottom midpoint'],
+          [0,1,'lower-left corner'], [0,.5,'left midpoint']
+        ];
+        const queue = [];
+        positions.forEach(([rx, ry, role], i) => {
+          const centerStart = targetAtRelative(.5,.5,`center start ${i+1}`);
+          centerStart.measured = false; centerStart.centerStep = true; centerStart.centerKind = 'start'; centerStart.outerTrial = i + 1;
+          const outer = targetAtRelative(rx,ry,role);
+          outer.measured = true; outer.outerTrial = i + 1;
+          const centerReturn = targetAtRelative(.5,.5,`center return ${i+1}`);
+          centerReturn.measured = false; centerReturn.centerStep = true; centerReturn.centerKind = 'return'; centerReturn.outerTrial = i + 1;
+          queue.push(centerStart, outer, centerReturn);
+        });
+        return queue;
+      }
+
+      function buildTargetQueue(count) {
+        const type = state.settings.testType || 'random';
+        if (isGridFocusMode(state.settings.mode)) return [];
+        if (type === 'corners') return [targetAtRelative(0,0,'upper-left corner'), targetAtRelative(1,0,'upper-right corner'), targetAtRelative(0,1,'lower-left corner'), targetAtRelative(1,1,'lower-right corner')];
+        if (type === 'quadrant25') {
+          const regions = ['upperLeft','upperRight','lowerLeft','lowerRight','middle'];
+          const anchors = [targetAtRelative(0,0,'upper-left anchor'), targetAtRelative(1,0,'upper-right anchor'), targetAtRelative(0,1,'lower-left anchor'), targetAtRelative(1,1,'lower-right anchor'), targetAtRelative(.5,.5,'middle anchor')];
+          const queue = [...anchors];
+          regions.forEach(region => {
+            for (let i = 0; i < 4; i += 1) queue.push(regionRandomTarget(region, `${region} random ${i + 1}`));
+          });
+          return queue.slice(0, 25);
+        }
+        if (type === 'outer8') return fixedOuter8Queue();
+        if (type === 'regional') {
+          const region = state.settings.regionalRegion || 'middle';
+          return Array.from({ length: count }, (_, i) => regionRandomTarget(region, `${region} ${i + 1}`));
+        }
+        return Array.from({ length: count }, () => randomTarget());
+      }
+
+      function nextTargetForTest() {
+        if (isGridFocusMode(state.settings.mode)) return randomScanGridTarget();
+        if (!state.targetQueue || !state.targetQueue.length) state.targetQueue = buildTargetQueue(state.settings.targetCount);
+        state.settings.queueCount = state.targetQueue.length || state.settings.targetCount;
+        return state.targetQueue[state.currentIndex] || randomTarget();
+      }
+
+      function buildScanGridCells() {
+        const rect = getStageRect();
+        const r = state.settings.targetHalfSize;
+        const pad = r + 18;
+        const step = Math.max(state.settings.targetSideLength + 24, 72);
+        const cols = Math.max(2, Math.floor(Math.max(1, rect.width - pad * 2) / step) + 1);
+        const rows = Math.max(2, Math.floor(Math.max(1, rect.height - pad * 2) / step) + 1);
+        const usableW = Math.max(1, rect.width - pad * 2);
+        const usableH = Math.max(1, rect.height - pad * 2);
+        const xGap = cols > 1 ? usableW / (cols - 1) : usableW;
+        const yGap = rows > 1 ? usableH / (rows - 1) : usableH;
+        const cells = [];
+        for (let row = 0; row < rows; row += 1) {
+          for (let col = 0; col < cols; col += 1) {
+            cells.push({ x: pad + col * xGap, y: pad + row * yGap, row, col });
+          }
+        }
+        return { cells, cols, rows };
+      }
+
+      function randomScanGridTarget() {
+        const grid = buildScanGridCells();
+        state.scan.cells = grid.cells;
+        state.scan.cols = grid.cols;
+        state.scan.rows = grid.rows;
+        state.scan.index = 0;
+        const cellIndex = Math.floor(Math.random() * grid.cells.length);
+        const cell = grid.cells[cellIndex];
+        return { x: cell.x, y: cell.y, r: state.settings.targetHalfSize, sideLength: state.settings.targetSideLength, cellIndex };
+      }
+
+      function currentScanCell() {
+        if (!state.scan.cells.length) return null;
+        return state.scan.cells[state.scan.index];
+      }
+
+      function showScanFocus() {
+        const cell = currentScanCell();
+        if (!cell) return;
+        els.selector.classList.add('scan-focus');
+        els.selector.style.width = `${state.settings.targetSideLength}px`;
+        els.selector.style.height = `${state.settings.targetSideLength}px`;
+        els.selector.style.left = `${cell.x}px`;
+        els.selector.style.top = `${cell.y}px`;
+        els.selector.style.display = 'block';
+      }
+
+      function hideScanFocus() {
+        els.selector.classList.remove('scan-focus');
+        els.selector.style.width = '22px';
+        els.selector.style.height = '22px';
+      }
+
+      function setupGridFocusMode() {
+        if (!state.scan.cells.length) {
+          const grid = buildScanGridCells();
+          state.scan.cells = grid.cells;
+          state.scan.cols = grid.cols;
+          state.scan.rows = grid.rows;
+          state.scan.index = 0;
+        }
+        showScanFocus();
+      }
+
+      function scanFocusOnTarget() {
+        const cell = currentScanCell();
+        return !!(cell && state.target && Math.abs(cell.x - state.target.x) < 1 && Math.abs(cell.y - state.target.y) < 1);
+      }
+
+      function moveStepScan(delta) {
+        if (!state.running || state.paused || !isStepScanMode(state.settings.mode) || !state.scan.cells.length) return;
+        state.currentTrial.selections += 1;
+        state.totals.selections += 1;
+        const count = state.scan.cells.length;
+        state.scan.index = (state.scan.index + delta + count) % count;
+        showScanFocus();
+        updateLiveMetrics();
+      }
+
+      function moveStepScanDown() {
+        if (!state.running || state.paused || state.settings.mode !== 'threeSwitchStep' || !state.scan.cells.length) return;
+        const cell = currentScanCell();
+        if (!cell) return;
+        state.currentTrial.selections += 1;
+        state.totals.selections += 1;
+        const nextRow = (cell.row + 1) % state.scan.rows;
+        state.scan.index = nextRow * state.scan.cols + cell.col;
+        if (state.scan.index >= state.scan.cells.length) state.scan.index = state.scan.cells.length - 1;
+        showScanFocus();
+        updateLiveMetrics();
+      }
+
+      function moveJoystick(dx, dy) {
+        if (!state.running || state.paused || state.settings.mode !== 'joystickSelect' || !state.scan.cells.length) return;
+        const cell = currentScanCell();
+        if (!cell) return;
+        const nextCol = clamp(cell.col + dx, 0, state.scan.cols - 1);
+        const nextRow = clamp(cell.row + dy, 0, state.scan.rows - 1);
+        if (nextCol === cell.col && nextRow === cell.row) {
+          showFeedback('Edge of grid', 'warn', 250);
+          return;
+        }
+        state.currentTrial.selections += 1;
+        state.totals.selections += 1;
+        state.scan.index = nextRow * state.scan.cols + nextCol;
+        showScanFocus();
+        updateLiveMetrics();
+      }
+
+      function activateGridFocusSelect(selectionType = 'grid-select') {
+        if (!state.running || state.paused || !isGridFocusMode(state.settings.mode)) return;
+        state.currentTrial.selections += 1;
+        state.totals.selections += 1;
+        if (scanFocusOnTarget()) {
+          completeCurrentTarget('hit', selectionType);
+        } else {
+          recordError('Selected wrong grid location', 'bad');
+        }
+      }
+
+      function showNextTarget() {
+        stopAnimation();
+        cancelDwell(false);
+        if (!state.running) return;
+        if (state.currentIndex >= (state.settings.queueCount || state.settings.targetCount)) {
+          finishTest();
+          return;
+        }
+        clearCanvas();
+        const t = nextTargetForTest();
+        state.target = t;
+        state.trialStart = now();
+        const isMeasuredTrial = t.measured !== false;
+        const measuredTrialIndex = t.outerTrial || (state.measuredIndex + 1);
+        state.currentTrial = {
+          targetIndex: measuredTrialIndex,
+          measured: isMeasuredTrial,
+          targetRole: t.role || '',
+          targetX: Math.round(t.x),
+          targetY: Math.round(t.y),
+          targetSideLength: state.settings.targetSideLength,
+          startedAt: state.trialStart,
+          endedAt: null,
+          acquisitionMs: null,
+          outcome: 'pending',
+          errors: 0,
+          selections: 0,
+          entries: 0,
+          dwellCancels: 0,
+          pathDistancePx: 0,
+          switchTimingErrorPx: '',
+          switchTimingErrorMs: '',
+          selectionType: '',
+          notes: ''
+        };
+        state.pointer.last = null;
+        state.pointer.inside = false;
+        state.dwell.active = false;
+        positionTarget(t);
+        els.instruction.textContent = instructionForMode();
+        if (state.settings.testType === 'outer8') {
+          els.targetsLeftPill.textContent = `Outer targets left: ${Math.max(0, 8 - state.measuredIndex)}`;
+        } else {
+          els.targetsLeftPill.textContent = `Targets left: ${Math.max(0, (state.settings.queueCount || state.settings.targetCount) - state.currentIndex)}`;
+        }
+        els.switchBtn.disabled = !['pointerSwitch', 'switchTiming'].includes(state.settings.mode);
+        if (state.settings.mode === 'switchTiming') setupSwitchTiming(t);
+        if (isGridFocusMode(state.settings.mode)) setupGridFocusMode();
+        updateLiveMetrics();
+      }
+
+      function positionTarget(t) {
+        els.target.style.width = `${t.sideLength}px`;
+        els.target.style.height = `${t.sideLength}px`;
+        els.target.style.left = `${t.x}px`;
+        els.target.style.top = `${t.y}px`;
+        els.target.textContent = '';
+        els.target.style.display = 'flex';
+        els.dwellProgress.style.left = `${t.x}px`;
+        els.dwellProgress.style.top = `${t.y}px`;
+        els.dwellProgress.style.width = `${t.sideLength + 24}px`;
+        els.dwellProgress.style.height = `${t.sideLength + 24}px`;
+      }
+
+      function setupSwitchTiming(t) {
+        const rect = getStageRect();
+        state.switchMotion = { start: now(), x: 0, y: t.y, done: false };
+        els.selector.style.left = '0px';
+        els.selector.style.top = `${t.y}px`;
+        els.selector.style.display = 'block';
+        els.selectorLine.style.left = '0px';
+        els.selectorLine.style.display = 'block';
+        animateSwitchSelector();
+      }
+
+      function animateSwitchSelector() {
+        stopAnimation();
+        const step = () => {
+          if (!state.running || state.paused || state.settings.mode !== 'switchTiming' || state.switchMotion.done) return;
+          const rect = getStageRect();
+          const elapsedSec = (now() - state.switchMotion.start) / 1000;
+          const x = elapsedSec * state.settings.switchSpeed;
+          state.switchMotion.x = x;
+          els.selector.style.left = `${x}px`;
+          els.selector.style.top = `${state.switchMotion.y}px`;
+          els.selectorLine.style.left = `${x}px`;
+          if (x > rect.width + 10) {
+            state.switchMotion.done = true;
+            missedSwitchTarget();
+            return;
+          }
+          rafId = requestAnimationFrame(step);
+        };
+        rafId = requestAnimationFrame(step);
+      }
+
+      function stopAnimation() {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+
+      function stagePointFromEvent(e) {
+        const rect = getStageRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      function isInsideTarget(p) {
+        if (!state.target) return false;
+        const dx = Math.abs(p.x - state.target.x);
+        const dy = Math.abs(p.y - state.target.y);
+        return dx <= state.target.r && dy <= state.target.r;
+      }
+
+      function onPointerMove(e) {
+        if (!state.running || state.paused || state.settings.mode === 'switchTiming') return;
+        const p = stagePointFromEvent(e);
+        const rect = getStageRect();
+        if (p.x < 0 || p.y < 0 || p.x > rect.width || p.y > rect.height) return;
+        if (state.pointer.last) {
+          const dx = p.x - state.pointer.last.x;
+          const dy = p.y - state.pointer.last.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            state.currentTrial.pathDistancePx += dist;
+            state.totals.pathDistance += dist;
+            drawPathSegment(state.pointer.last, p);
+          }
+        }
+        state.pointer.last = p;
+        const inside = isInsideTarget(p);
+        if (inside && !state.pointer.inside) {
+          state.currentTrial.entries += 1;
+          state.totals.entries += 1;
+          if (state.settings.mode === 'dwell') startDwell();
+        }
+        if (!inside && state.pointer.inside) {
+          if (state.settings.mode === 'dwell') cancelDwell(true);
+        }
+        state.pointer.inside = inside;
+        updateLiveMetrics();
+      }
+
+      function onStageClick(e) {
+        if (!state.running || state.paused) return;
+        if (state.settings.mode !== 'click') return;
+        const p = stagePointFromEvent(e);
+        state.currentTrial.selections += 1;
+        state.totals.selections += 1;
+        if (isInsideTarget(p)) {
+          completeCurrentTarget('hit', 'click');
+        } else {
+          recordError('Off-target click', 'bad');
+        }
+      }
+
+      function startDwell() {
+        if (state.dwell.active || !state.running || state.paused) return;
+        state.dwell.active = true;
+        state.dwell.started = now();
+        els.dwellProgress.style.display = 'block';
+        updateDwellProgress();
+      }
+
+      function updateDwellProgress() {
+        if (!state.dwell.active || !state.running || state.paused || state.settings.mode !== 'dwell') return;
+        const elapsed = now() - state.dwell.started;
+        const progress = clamp(elapsed / state.settings.dwellMs, 0, 1);
+        const fill = els.dwellProgress.querySelector('.fill');
+        fill.style.background = `conic-gradient(rgba(10,125,59,.9) ${progress * 360}deg, transparent 0deg)`;
+        if (progress >= 1) {
+          state.currentTrial.selections += 1;
+          state.totals.selections += 1;
+          completeCurrentTarget('hit', 'dwell');
+          return;
+        }
+        requestAnimationFrame(updateDwellProgress);
+      }
+
+      function cancelDwell(countCancel) {
+        if (state.dwell.active && countCancel && state.currentTrial) {
+          state.currentTrial.dwellCancels += 1;
+          state.totals.dwellCancels += 1;
+        }
+        state.dwell.active = false;
+        els.dwellProgress.style.display = 'none';
+        const fill = els.dwellProgress.querySelector('.fill');
+        fill.style.background = 'conic-gradient(rgba(10,125,59,.9) 0deg, transparent 0deg)';
+      }
+
+      function activateSwitch() {
+        if (!state.running || state.paused) return;
+        const mode = state.settings.mode;
+        if (!['pointerSwitch', 'switchTiming'].includes(mode)) return;
+        state.currentTrial.selections += 1;
+        state.totals.selections += 1;
+        if (mode === 'pointerSwitch') {
+          const p = state.pointer.last;
+          if (p && isInsideTarget(p)) {
+            completeCurrentTarget('hit', 'pointer+switch');
+          } else {
+            recordError('Switch activated off target', 'bad');
+          }
+        } else if (mode === 'switchTiming') {
+          const x = state.switchMotion.x;
+          const dx = x - state.target.x;
+          const hit = Math.abs(dx) <= state.target.r;
+          const msErr = (dx / state.settings.switchSpeed) * 1000;
+          if (state.currentTrial.switchTimingErrorPx === '') {
+            state.currentTrial.switchTimingErrorPx = Math.round(dx);
+            state.currentTrial.switchTimingErrorMs = Math.round(msErr);
+          }
+          if (hit) {
+            completeCurrentTarget('hit', 'switch');
+          } else {
+            const label = dx < 0 ? 'Early switch activation' : 'Late switch activation';
+            recordError(label, dx < 0 ? 'warn' : 'bad');
+          }
+        }
+      }
+
+      function missedSwitchTarget() {
+        if (!state.running || state.paused || !state.currentTrial) return;
+        state.currentTrial.errors += 1;
+        if (state.currentTrial.measured !== false) state.totals.errors += 1;
+        state.totals.missedTargets += 1;
+        state.currentTrial.outcome = 'missed';
+        state.currentTrial.selectionType = 'missed-opportunity';
+        state.currentTrial.endedAt = now();
+        state.currentTrial.acquisitionMs = state.currentTrial.endedAt - state.currentTrial.startedAt;
+        state.currentTrial.notes = 'Selector reached edge before correct activation.';
+        state.results.push({ ...state.currentTrial });
+        appendResultRow(state.currentTrial);
+        showFeedback('Missed target', 'bad');
+        playTone('bad');
+        state.currentIndex += 1;
+        setTimeout(showNextTarget, 450);
+      }
+
+      function recordError(message, kind = 'bad') {
+        if (!state.currentTrial) return;
+        state.currentTrial.errors += 1;
+        state.totals.errors += 1;
+        showFeedback(message, kind);
+        playTone(kind);
+        updateLiveMetrics();
+      }
+
+      function completeCurrentTarget(outcome, selectionType) {
+        if (!state.running || !state.currentTrial) return;
+        stopAnimation();
+        cancelDwell(false);
+        const end = now();
+        state.currentTrial.endedAt = end;
+        state.currentTrial.acquisitionMs = end - state.currentTrial.startedAt;
+        state.currentTrial.outcome = outcome;
+        state.currentTrial.selectionType = selectionType;
+        const measured = state.currentTrial.measured !== false;
+        if (measured) {
+          state.results.push({ ...state.currentTrial });
+          state.totals.hits += 1;
+          state.measuredIndex += 1;
+          appendResultRow(state.currentTrial);
+          showFeedback('Hit', 'good');
+          playTone('good');
+        } else {
+          showFeedback(state.currentTrial.targetRole?.includes('return') ? 'Centered' : 'Start from center', 'good', 280);
+        }
+        state.currentIndex += 1;
+        setTimeout(showNextTarget, measured ? 350 : 220);
+      }
+
+      function finishTest() {
+        state.running = false;
+        state.paused = false;
+        stopAnimation();
+        cancelDwell(false);
+        window.clearInterval(liveTimer);
+        els.target.style.display = 'none';
+        hideScanFocus();
+        els.selector.style.display = 'none';
+        els.selectorLine.style.display = 'none';
+        els.instruction.textContent = 'Test complete.';
+        els.targetsLeftPill.textContent = 'Targets left: 0';
+        updateLiveMetrics();
+        lastCompletedRecord = buildExportRecord();
+        saveLocalTest(lastCompletedRecord);
+        renderSavedTests();
+        els.summaryText.textContent = buildSummaryText(lastCompletedRecord);
+        setRunningControls(false);
+        selectTab('results');
+      }
+
+      function elapsedMs() {
+        if (!state.testStart) return 0;
+        if (state.running && state.paused) return state.pauseStarted - state.testStart - state.pausedTotal;
+        return now() - state.testStart - state.pausedTotal;
+      }
+
+      function updateLiveMetrics() {
+        const settings = state.settings || {};
+        const total = settings.testType === 'outer8' ? 8 : (settings.queueCount || settings.targetCount || 0);
+        const completed = state.results.length;
+        const targetAttempts = Math.max(1, state.totals.hits + state.totals.missedTargets);
+        const accuracy = state.totals.selections > 0 ? (state.totals.hits / state.totals.selections) * 100 : NaN;
+        const meanTime = completed > 0 ? state.results.reduce((a, r) => a + (r.acquisitionMs || 0), 0) / completed : NaN;
+        const switchErrors = state.results
+          .map(r => typeof r.switchTimingErrorMs === 'number' ? Math.abs(r.switchTimingErrorMs) : NaN)
+          .filter(Number.isFinite);
+        const meanSwitchErr = switchErrors.length ? switchErrors.reduce((a, b) => a + b, 0) / switchErrors.length : NaN;
+        const selectionCounts = state.results.map(r => Number(r.selections) || 0);
+        if (state.currentTrial && state.running && !state.paused) selectionCounts.push(Number(state.currentTrial.selections) || 0);
+        const meanSelectionsPerTarget = completed > 0 ? state.results.reduce((a, r) => a + (Number(r.selections) || 0), 0) / completed : NaN;
+        const sortedSelections = [...state.results.map(r => Number(r.selections) || 0)].sort((a, b) => a - b);
+        const medianSelectionsPerTarget = sortedSelections.length ? (sortedSelections[Math.floor((sortedSelections.length - 1) / 2)] + sortedSelections[Math.ceil((sortedSelections.length - 1) / 2)]) / 2 : NaN;
+        const elapsedMinutes = elapsedMs() / 60000;
+        const selectionRate = elapsedMinutes > 0 ? (state.totals.selections || 0) / elapsedMinutes : NaN;
+        els.mElapsed.textContent = fmtSec(elapsedMs());
+        els.mCompleted.textContent = `${completed} / ${total}`;
+        els.mHits.textContent = String(state.totals.hits || 0);
+        els.mErrors.textContent = String(state.totals.errors || 0);
+        els.mAccuracy.textContent = fmtPct(accuracy);
+        els.mMeanTime.textContent = Number.isFinite(meanTime) ? fmtSec(meanTime) : '—';
+        els.mSelections.textContent = String(state.totals.selections || 0);
+        els.mSelectionsPerTarget.textContent = Number.isFinite(meanSelectionsPerTarget) ? meanSelectionsPerTarget.toFixed(2) : '—';
+        els.mMedianSelectionsPerTarget.textContent = Number.isFinite(medianSelectionsPerTarget) ? medianSelectionsPerTarget.toFixed(2) : '—';
+        els.mSelectionRate.textContent = Number.isFinite(selectionRate) ? `${selectionRate.toFixed(1)} / min` : '—';
+        els.mEntries.textContent = String(state.totals.entries || 0);
+        els.mPath.textContent = `${Math.round(state.totals.pathDistance || 0)} px`;
+        els.mSwitchError.textContent = Number.isFinite(meanSwitchErr) ? `${Math.round(meanSwitchErr)} ms` : '—';
+        els.targetsLeftPill.textContent = total ? `${settings.testType === 'outer8' ? 'Outer targets left' : 'Targets left'}: ${Math.max(0, total - completed)}` : 'Targets left: —';
+      }
+
+      function appendResultRow(r) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.targetIndex}</td>
+          <td>${fmtSec(r.acquisitionMs)}</td>
+          <td>${r.errors}</td>
+          <td>${r.entries}</td>
+          <td>${r.selections}</td>
+          <td>${Math.round(r.pathDistancePx)}</td>
+          <td>${r.switchTimingErrorMs === '' ? '—' : `${r.switchTimingErrorMs} ms`}</td>
+        `;
+        els.resultsBody.appendChild(tr);
+      }
+
+      function summaryStats(results) {
+        const times = results.map(r => r.acquisitionMs).filter(Number.isFinite);
+        const mean = times.length ? times.reduce((a, b) => a + b, 0) / times.length : NaN;
+        const sorted = [...times].sort((a, b) => a - b);
+        const median = sorted.length ? (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2 : NaN;
+        const totalSelections = results.reduce((a, r) => a + r.selections, 0);
+        const selectionsPerTarget = results.map(r => Number(r.selections) || 0);
+        const meanSelectionsPerTarget = selectionsPerTarget.length ? totalSelections / selectionsPerTarget.length : NaN;
+        const sortedSelections = [...selectionsPerTarget].sort((a, b) => a - b);
+        const medianSelectionsPerTarget = sortedSelections.length ? (sortedSelections[Math.floor((sortedSelections.length - 1) / 2)] + sortedSelections[Math.ceil((sortedSelections.length - 1) / 2)]) / 2 : NaN;
+        const totalErrors = results.reduce((a, r) => a + r.errors, 0);
+        const hits = results.filter(r => r.outcome === 'hit').length;
+        const missedTargets = results.filter(r => r.outcome === 'missed').length;
+        const accuracy = totalSelections > 0 ? (hits / totalSelections) * 100 : NaN;
+        const path = results.reduce((a, r) => a + r.pathDistancePx, 0);
+        const switchErrs = results.map(r => typeof r.switchTimingErrorMs === 'number' ? Math.abs(r.switchTimingErrorMs) : NaN).filter(Number.isFinite);
+        const meanSwitchError = switchErrs.length ? switchErrs.reduce((a, b) => a + b, 0) / switchErrs.length : NaN;
+        return { mean, median, totalSelections, meanSelectionsPerTarget, medianSelectionsPerTarget, totalErrors, hits, missedTargets, accuracy, path, meanSwitchError };
+      }
+
+      function buildExportRecord() {
+        const stats = summaryStats(state.results);
+        return {
+          app: 'AAC Target Access Demo',
+          version: '1.8',
+          sessionNotesHtml: els.noteEditor ? els.noteEditor.innerHTML : '',
+          testId: state.testId,
+          settings: state.settings,
+          elapsedMs: Math.round(elapsedMs()),
+          selectionRatePerMinute: elapsedMs() > 0 ? (state.totals.selections || 0) / (elapsedMs() / 60000) : null,
+          stats,
+          results: state.results
+        };
+      }
+
+      function buildSummaryText(record) {
+        const s = record.stats;
+        const selectionRate = record.elapsedMs > 0 ? s.totalSelections / (record.elapsedMs / 60000) : NaN;
+        return `${record.settings.modeLabel}: ${s.hits}/${record.settings.targetCount} correct targets; mean time ${fmtSec(s.mean)}; median time ${fmtSec(s.median)}; errors ${s.totalErrors}; selections ${s.totalSelections}; mean selections/target ${Number.isFinite(s.meanSelectionsPerTarget) ? s.meanSelectionsPerTarget.toFixed(2) : '—'}; median selections/target ${Number.isFinite(s.medianSelectionsPerTarget) ? s.medianSelectionsPerTarget.toFixed(2) : '—'}; selection rate ${Number.isFinite(selectionRate) ? selectionRate.toFixed(1) + '/min' : '—'}; click/switch accuracy ${fmtPct(s.accuracy)}.`;
+      }
+
+      function sendResultsToNotes() {
+        const record = currentExportRecord();
+        if (!record || !record.results || !record.results.length) {
+          showFeedback('No current results to add', 'warn', 800);
+          return;
+        }
+        if (!els.noteEditor) return;
+        const esc = (value) => String(value ?? '').replace(/[&<>\"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[ch] || ch));
+        const s = record.stats || summaryStats(record.results);
+        const selectionRate = Number.isFinite(record.selectionRatePerMinute) ? record.selectionRatePerMinute : (record.elapsedMs > 0 ? (s.totalSelections || 0) / (record.elapsedMs / 60000) : NaN);
+        const headingBits = [record.settings?.participantLabel, record.settings?.testLabel].filter(Boolean).map(esc);
+        const heading = headingBits.length ? headingBits.join(' — ') : 'Target-Access Results';
+        const testType = esc(record.settings?.testTypeLabel || targetTestLabels[record.settings?.testType] || 'Target test');
+        const mode = esc(record.settings?.modeLabel || '');
+        const metrics = [
+          ['Test', testType],
+          ['Access method', mode],
+          ['Total test time', fmtSec(record.elapsedMs || 0)],
+          ['Correct targets', `${s.hits}/${record.settings?.targetCount ?? record.results.length}`],
+          ['Median target-acquisition time', Number.isFinite(s.median) ? fmtSec(s.median) : '—'],
+          ['Mean target-acquisition time', Number.isFinite(s.mean) ? fmtSec(s.mean) : '—'],
+          ['Errors', s.totalErrors ?? 0],
+          ['Selections', s.totalSelections ?? 0],
+          ['Selection rate', Number.isFinite(selectionRate) ? `${selectionRate.toFixed(1)}/min` : '—']
+        ];
+        const metricHtml = metrics.map(([k,v]) => `<tr><td><strong>${esc(k)}</strong></td><td>${esc(v)}</td></tr>`).join('');
+        const rowsHtml = record.results.map(r => `<tr><td>${esc(r.targetIndex)}</td><td>${esc(fmtSec(r.acquisitionMs || 0))}</td><td>${esc(r.errors ?? 0)}</td><td>${esc(r.selections ?? 0)}</td><td>${esc(r.entries ?? 0)}</td><td>${esc(Math.round(r.pathDistancePx || 0))}</td></tr>`).join('');
+        const block = `<section class="inserted-results"><h3>${heading}</h3><p><em>${esc(new Date(record.settings?.createdAt || Date.now()).toLocaleString())}</em></p><table><tbody>${metricHtml}</tbody></table><p><strong>Target-specific results</strong></p><table><thead><tr><th>Target</th><th>Time</th><th>Errors</th><th>Selections</th><th>Entries</th><th>Path px</th></tr></thead><tbody>${rowsHtml}</tbody></table></section>`;
+        if ((els.noteEditor.textContent || '').trim() || els.noteEditor.innerHTML.trim()) els.noteEditor.insertAdjacentHTML('beforeend', '<hr>');
+        els.noteEditor.insertAdjacentHTML('beforeend', block);
+        saveNotes();
+        setNoteHidden(false);
+        showFeedback('Results added to Notes', 'good', 800);
+        requestAnimationFrame(() => els.noteEditor.scrollTop = els.noteEditor.scrollHeight);
+      }
+
+      function hasExportableRecord() {
+        return Boolean((lastCompletedRecord && lastCompletedRecord.results && lastCompletedRecord.results.length) || (state.results && state.results.length));
+      }
+
+      function currentExportRecord() {
+        if (state.results && state.results.length) {
+          lastCompletedRecord = buildExportRecord();
+          return lastCompletedRecord;
+        }
+        if (lastCompletedRecord && lastCompletedRecord.results && lastCompletedRecord.results.length) return lastCompletedRecord;
+        const saved = getSavedTests();
+        if (saved && saved.length) {
+          lastCompletedRecord = saved[0];
+          return lastCompletedRecord;
+        }
+        return null;
+      }
+
+      function setSummaryFallback(text) {
+        if (!els.summaryText) return;
+        els.summaryText.textContent = text;
+        els.summaryText.setAttribute('tabindex', '0');
+        els.summaryText.focus();
+      }
+
+      function csvEscape(value) {
+        if (value === null || value === undefined) return '';
+        const str = String(value);
+        if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
+        return str;
+      }
+
+      function recordToCsv(record) {
+        const headers = [
+          'testId','createdAt','mode','modeLabel','testLabel','participantLabel','targetCount','targetSideLength','dwellMs','switchSpeed','stageWidth','stageHeight','totalSelections','meanSelectionsPerTarget','medianSelectionsPerTarget','selectionRatePerMinute',
+          'targetIndex','targetRole','targetX','targetY','targetSideLengthTrial','outcome','acquisitionMs','errors','selections','entries','dwellCancels','pathDistancePx','switchTimingErrorPx','switchTimingErrorMs','selectionType','notes'
+        ];
+        const rows = record.results.map(r => [
+          record.testId, record.settings.createdAt, record.settings.mode, record.settings.modeLabel, record.settings.testLabel, record.settings.participantLabel,
+          record.settings.targetCount, record.settings.targetSideLength, record.settings.dwellMs, record.settings.switchSpeed, record.settings.stageWidth, record.settings.stageHeight, record.stats.totalSelections, record.stats.meanSelectionsPerTarget, record.stats.medianSelectionsPerTarget, record.selectionRatePerMinute,
+          r.targetIndex, r.targetRole || '', r.targetX, r.targetY, r.targetSideLength, r.outcome, Math.round(r.acquisitionMs), r.errors, r.selections, r.entries, r.dwellCancels,
+          Math.round(r.pathDistancePx), r.switchTimingErrorPx, r.switchTimingErrorMs, r.selectionType, r.notes
+        ]);
+        return [headers, ...rows].map(row => row.map(csvEscape).join(',')).join('\n');
+      }
+
+      function downloadText(filename, text, mime) {
+        try {
+          const blob = new Blob([text], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showFeedback('Export started', 'good');
+          return true;
+        } catch (e) {
+          try {
+            const a = document.createElement('a');
+            a.href = `data:${mime};charset=utf-8,${encodeURIComponent(text)}`;
+            a.download = filename;
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showFeedback('Export started', 'good');
+            return true;
+          } catch (err) {
+            setSummaryFallback(text);
+            showFeedback('Export shown below', 'warn');
+            return false;
+          }
+        }
+      }
+
+      function safeFileBase(record) {
+        const label = (record.settings.testLabel || record.settings.mode || 'test').replace(/[^a-z0-9_-]+/gi, '_').slice(0, 40);
+        return `AAC_Target_Demo_${label}_${new Date(record.settings.createdAt).toISOString().replace(/[:.]/g, '-')}`;
+      }
+
+      function exportCsv() {
+        const record = currentExportRecord();
+        if (!record) {
+          showFeedback('No completed test to export', 'warn');
+          return;
+        }
+        downloadText(`${safeFileBase(record)}.csv`, recordToCsv(record), 'text/csv;charset=utf-8');
+      }
+
+      function exportJson() {
+        const record = currentExportRecord();
+        if (!record) {
+          showFeedback('No completed test to export', 'warn');
+          return;
+        }
+        downloadText(`${safeFileBase(record)}.json`, JSON.stringify(record, null, 2), 'application/json;charset=utf-8');
+      }
+
+      function drawTargetDisplayPng(record, scale) {
+        const baseW = Math.max(320, Number(record?.settings?.stageWidth) || Math.round(getStageRect().width) || 900);
+        const baseH = Math.max(240, Number(record?.settings?.stageHeight) || Math.round(getStageRect().height) || 600);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(baseW * scale));
+        canvas.height = Math.max(1, Math.round(baseH * scale));
+        const ctx = canvas.getContext('2d');
+        const sx = canvas.width / baseW;
+        const sy = canvas.height / baseH;
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Match the app's subtle target-area grid.
+        const grid = 44 * sx;
+        ctx.strokeStyle = 'rgba(15,23,42,.08)';
+        ctx.lineWidth = Math.max(1, sx);
+        for (let x = 0; x <= canvas.width; x += grid) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y <= canvas.height; y += grid) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        const results = Array.isArray(record?.results) ? record.results : [];
+        results.forEach((r, i) => {
+          if (!Number.isFinite(Number(r.targetX)) || !Number.isFinite(Number(r.targetY))) return;
+          const side = Math.max(20, Number(r.targetSideLength) || Number(record?.settings?.targetSideLength) || 70);
+          const x = Number(r.targetX) * sx;
+          const y = Number(r.targetY) * sy;
+          const w = side * sx;
+          const h = side * sy;
+          const hit = r.outcome === 'hit';
+          ctx.fillStyle = hit ? 'rgba(31,111,235,.18)' : 'rgba(180,35,24,.18)';
+          ctx.strokeStyle = hit ? '#1f6feb' : '#b42318';
+          ctx.lineWidth = Math.max(2, 2 * sx);
+          ctx.fillRect(x - w/2, y - h/2, w, h);
+          ctx.strokeRect(x - w/2, y - h/2, w, h);
+
+          const seconds = Number.isFinite(Number(r.acquisitionMs)) ? (Number(r.acquisitionMs) / 1000).toFixed(2) + ' s' : '';
+          const n = r.targetIndex ?? (i + 1);
+          const label = seconds ? `${n}: ${seconds}` : String(n);
+          const fontPx = Math.max(11, Math.round(13 * sx));
+          ctx.font = `700 ${fontPx}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const pad = Math.max(3, 4 * sx);
+          const tw = ctx.measureText(label).width;
+          const th = fontPx + pad * 2;
+          let ly = y - h/2 - th/2 - Math.max(4, 5 * sy);
+          if (ly - th/2 < 2) ly = y + h/2 + th/2 + Math.max(4, 5 * sy);
+          ctx.fillStyle = 'rgba(255,255,255,.92)';
+          ctx.fillRect(x - tw/2 - pad, ly - th/2, tw + pad*2, th);
+          ctx.strokeStyle = 'rgba(23,32,42,.22)';
+          ctx.lineWidth = Math.max(1, sx);
+          ctx.strokeRect(x - tw/2 - pad, ly - th/2, tw + pad*2, th);
+          ctx.fillStyle = '#17202a';
+          ctx.fillText(label, x, ly + .5 * sy);
+        });
+        ctx.restore();
+        return canvas;
+      }
+
+      function exportTargetPng() {
+        const record = currentExportRecord();
+        if (!record) {
+          showFeedback('No completed test to export', 'warn');
+          return;
+        }
+        const scale = clamp(parseFloat(els.pngScale?.value || '1'), 0.5, 2);
+        try { localStorage.setItem('aacTargetAccessDemoPngScale', String(scale)); } catch (e) { /* ignore */ }
+        const canvas = drawTargetDisplayPng(record, scale);
+        const base = safeFileBase(record).replace(/^AAC_Target_Demo_/, 'AAC_Target_Display_');
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            showFeedback('PNG export failed', 'bad');
+            return;
+          }
+          const a = document.createElement('a');
+          const url = URL.createObjectURL(blob);
+          a.href = url;
+          a.download = `${base}_${Math.round(scale * 100)}pct.png`;
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showFeedback(`PNG ${canvas.width} × ${canvas.height}px`, 'good', 900);
+        }, 'image/png');
+      }
+
+      async function copySummary() {
+        const record = currentExportRecord();
+        if (!record) {
+          showFeedback('No completed test to copy', 'warn');
+          return;
+        }
+        const text = buildSummaryText(record);
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            setSummaryFallback(text);
+            showFeedback('Summary copied', 'good');
+            return;
+          }
+          throw new Error('Clipboard API unavailable');
+        } catch (e) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            setSummaryFallback(text);
+            showFeedback(ok ? 'Summary copied' : 'Summary shown below', ok ? 'good' : 'warn');
+          } catch (err) {
+            setSummaryFallback(text);
+            showFeedback('Summary shown below', 'warn');
+          }
+        }
+      }
+
+      function getSavedTests() {
+        try {
+          return JSON.parse(localStorage.getItem('aacTargetAccessDemoTests') || '[]');
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveLocalTest(record) {
+        const tests = getSavedTests();
+        tests.unshift(record);
+        localStorage.setItem('aacTargetAccessDemoTests', JSON.stringify(tests.slice(0, 30)));
+      }
+
+      function clearSavedTests() {
+        try { localStorage.removeItem('aacTargetAccessDemoTests'); } catch (e) { /* ignore storage restrictions */ }
+        lastCompletedRecord = null;
+        if (els.summaryText) els.summaryText.textContent = 'Saved tests cleared.';
+        renderSavedTests();
+        setRunningControls(state.running);
+        showFeedback('Saved tests cleared', 'good', 600);
+      }
+
+      function renderSavedTests() {
+        const tests = getSavedTests();
+        els.savedList.innerHTML = '';
+        if (!tests.length) {
+          const empty = document.createElement('div');
+          empty.className = 'hint';
+          empty.textContent = 'No saved tests yet.';
+          els.savedList.appendChild(empty);
+          return;
+        }
+        tests.slice(0, 12).forEach((t) => {
+          const item = document.createElement('div');
+          item.className = 'saved-item';
+          const date = new Date(t.settings.createdAt).toLocaleString();
+          const label = t.settings.testLabel ? ` · ${t.settings.testLabel}` : '';
+          const savedSelectionRate = t.elapsedMs > 0 ? t.stats.totalSelections / (t.elapsedMs / 60000) : NaN;
+          item.innerHTML = `<strong>${t.settings.modeLabel}${label}</strong><span>${date} · ${t.stats.hits}/${t.settings.targetCount} correct · mean ${fmtSec(t.stats.mean)} · selections/target ${Number.isFinite(t.stats.meanSelectionsPerTarget) ? t.stats.meanSelectionsPerTarget.toFixed(2) : '—'} · rate ${Number.isFinite(savedSelectionRate) ? savedSelectionRate.toFixed(1) + '/min' : '—'} · errors ${t.stats.totalErrors}</span>`;
+          els.savedList.appendChild(item);
+        });
+      }
+
+      function onKeyDown(e) {
+        if (!state.running || state.paused) return;
+        const mode = state.settings.mode;
+        if (mode === 'twoSwitchStep') {
+          if (e.code === 'Space' || e.code === 'ArrowRight') { e.preventDefault(); moveStepScan(1); }
+          if (e.code === 'Enter') { e.preventDefault(); activateGridFocusSelect('two-switch-select'); }
+          return;
+        }
+        if (mode === 'threeSwitchStep') {
+          if (e.code === 'Space' || e.code === 'ArrowRight') { e.preventDefault(); moveStepScan(1); }
+          if (e.code === 'ArrowDown') { e.preventDefault(); moveStepScanDown(); }
+          if (e.code === 'Enter') { e.preventDefault(); activateGridFocusSelect('three-switch-select'); }
+          return;
+        }
+        if (mode === 'joystickSelect') {
+          if (e.code === 'ArrowUp') { e.preventDefault(); moveJoystick(0, -1); }
+          if (e.code === 'ArrowDown') { e.preventDefault(); moveJoystick(0, 1); }
+          if (e.code === 'ArrowLeft') { e.preventDefault(); moveJoystick(-1, 0); }
+          if (e.code === 'ArrowRight') { e.preventDefault(); moveJoystick(1, 0); }
+          if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); activateGridFocusSelect('joystick-select'); }
+          return;
+        }
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (['pointerSwitch', 'switchTiming'].includes(mode)) {
+            e.preventDefault();
+            activateSwitch();
+          }
+        }
+      }
+
+      function handleResize() {
+        resizeCanvas();
+        clearCanvas();
+      }
+
+      function setNoteHidden(hidden) {
+        if (!els.notePane) return;
+        if (hidden) els.notePane.classList.remove('expanded');
+        els.notePane.classList.toggle('collapsed', hidden);
+        if (els.toggleNoteBtn) els.toggleNoteBtn.textContent = hidden ? 'Show' : 'Hide';
+        if (els.expandNoteBtn) els.expandNoteBtn.textContent = els.notePane.classList.contains('expanded') ? 'Restore' : 'Expand';
+      }
+
+      function toggleNotePane() {
+        setNoteHidden(!els.notePane.classList.contains('collapsed'));
+      }
+
+      function toggleNoteExpand() {
+        if (!els.notePane) return;
+        if (els.notePane.classList.contains('collapsed')) setNoteHidden(false);
+        const expanded = !els.notePane.classList.contains('expanded');
+        els.notePane.classList.toggle('expanded', expanded);
+        if (els.expandNoteBtn) els.expandNoteBtn.textContent = expanded ? 'Restore' : 'Expand';
+        if (expanded) {
+          requestAnimationFrame(() => els.noteEditor?.focus({ preventScroll: true }));
+        }
+      }
+
+      function focusNoteAndFormat(command, value = null) {
+        if (!els.noteEditor) return;
+        els.noteEditor.focus();
+        document.execCommand(command, false, value);
+        saveNotes();
+      }
+
+      function clearNoteFormatting() {
+        focusNoteAndFormat('removeFormat');
+      }
+
+      function clearNotes() {
+        if (!els.noteEditor) return;
+        if ((els.noteEditor.textContent || '').trim() && !window.confirm('Clear all assessment notes?')) return;
+        els.noteEditor.innerHTML = '';
+        saveNotes();
+        showFeedback('Notes cleared', 'good', 600);
+      }
+
+      function notePdfTitle() {
+        const participant = (els.participantLabel?.value || '').trim();
+        const test = (els.testLabel?.value || '').trim();
+        if (participant && test) return `${participant} — ${test}`;
+        return participant || test || 'AAC Target Access Assessment Notes';
+      }
+
+      function exportNotesPdf() {
+        if (!els.noteEditor) return;
+        const html = els.noteEditor.innerHTML || '';
+        const plain = (els.noteEditor.textContent || '').trim();
+        if (!plain && !/<(br|p|div|span|b|strong|i|em|ul|ol|li)\\b/i.test(html)) {
+          showFeedback('No notes to export', 'warn', 700);
+          return;
+        }
+        saveNotes();
+        const win = window.open('', '_blank');
+        if (win) try { win.opener = null; } catch (e) {}
+        if (!win) {
+          showFeedback('Allow pop-ups to export notes PDF', 'warn', 1200);
+          return;
+        }
+        const title = notePdfTitle();
+        const meta = [
+          (els.participantLabel?.value || '').trim() ? `Participant/device: ${(els.participantLabel.value || '').trim()}` : '',
+          (els.testLabel?.value || '').trim() ? `Test label: ${(els.testLabel.value || '').trim()}` : '',
+          `Exported: ${new Date().toLocaleString()}`
+        ].filter(Boolean);
+        const safe = (text) => String(text).replace(/[&<>\"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+        win.document.open();
+        win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(title)}</title><style>
+          @page{size:auto;margin:18mm} body{font-family:Arial,Helvetica,sans-serif;color:#111827;margin:0;font-size:11pt;line-height:1.4}
+          h1{font-size:18pt;margin:0 0 5mm} .meta{font-size:9.5pt;color:#475569;border-bottom:1px solid #cbd5e1;padding-bottom:4mm;margin-bottom:6mm}
+          .notes{font-family:"Courier New",Courier,monospace;white-space:pre-wrap;overflow-wrap:break-word}.notes p{margin:0 0 .5em}.notes ul,.notes ol{margin:.25em 0 .6em 1.5em}
+          .screen-note{font-family:Arial,Helvetica,sans-serif;font-size:9pt;color:#64748b;margin-top:8mm;border-top:1px solid #e2e8f0;padding-top:3mm}
+          @media print{.screen-note{display:none}}
+        </style></head><body><h1>${safe(title)}</h1><div class="meta">${meta.map(safe).join('<br>')}</div><div class="notes">${html}</div><div class="screen-note">Use the browser print dialog and choose <strong>Save as PDF</strong>.</div><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),150));<\/script></body></html>`);
+        win.document.close();
+      }
+
+      function saveNotes() {
+        if (!els.noteEditor) return;
+        try { localStorage.setItem('aacTargetAccessDemoNotesHtml', els.noteEditor.innerHTML); } catch (e) { /* ignore */ }
+      }
+
+      function loadNotes() {
+        if (!els.noteEditor) return;
+        try { els.noteEditor.innerHTML = localStorage.getItem('aacTargetAccessDemoNotesHtml') || ''; } catch (e) { /* ignore */ }
+      }
+
+      function selectTab(tabName) {
+        document.querySelectorAll('.tab-button').forEach((button) => {
+          const active = button.dataset.tab === tabName;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.hidden = panel.id !== `tab-${tabName}`;
+        });
+      }
+
+      document.querySelectorAll('.tab-button').forEach((button) => {
+        button.addEventListener('click', () => selectTab(button.dataset.tab));
+      });
+
+      els.toggleNoteBtn.addEventListener('click', toggleNotePane);
+      els.expandNoteBtn.addEventListener('click', toggleNoteExpand);
+      els.noteBoldBtn.addEventListener('click', () => focusNoteAndFormat('bold'));
+      els.noteItalicBtn.addEventListener('click', () => focusNoteAndFormat('italic'));
+      els.noteRedBtn.addEventListener('click', () => focusNoteAndFormat('foreColor', '#b42318'));
+      els.noteBlueBtn.addEventListener('click', () => focusNoteAndFormat('foreColor', '#1f6feb'));
+      els.noteGreenBtn.addEventListener('click', () => focusNoteAndFormat('foreColor', '#0a7d3b'));
+      els.noteGreyBtn.addEventListener('click', () => focusNoteAndFormat('foreColor', '#667085'));
+      els.noteBlackBtn.addEventListener('click', () => focusNoteAndFormat('foreColor', '#111827'));
+      els.noteClearFormatBtn.addEventListener('click', clearNoteFormatting);
+      els.exportNotesPdfBtn.addEventListener('click', exportNotesPdf);
+      els.clearNotesBtn.addEventListener('click', clearNotes);
+      els.noteEditor.addEventListener('input', saveNotes);
+
+      els.testType.addEventListener('change', () => { updateTestTypeNote(); setRunningControls(state.running); });
+      if (els.regionalRegion) els.regionalRegion.addEventListener('change', () => { updateTestTypeNote(); });
+      els.mode.addEventListener('change', () => { updateModeNote(); setRunningControls(state.running); });
+      els.startBtn.addEventListener('click', startTest);
+      els.resetBtn.addEventListener('click', resetTest);
+      els.pauseBtn.addEventListener('click', togglePause);
+      els.switchBtn.addEventListener('click', activateSwitch);
+      els.scanTimingSelectBtn.addEventListener('click', activateSwitch);
+      els.scanStepBtn.addEventListener('click', () => moveStepScan(1));
+      els.scanBackBtn.addEventListener('click', moveStepScanDown);
+      els.scanSelectBtn.addEventListener('click', () => activateGridFocusSelect(state.settings.mode === 'threeSwitchStep' ? 'three-switch-select' : 'two-switch-select'));
+      els.joyUpBtn.addEventListener('click', () => moveJoystick(0, -1));
+      els.joyDownBtn.addEventListener('click', () => moveJoystick(0, 1));
+      els.joyLeftBtn.addEventListener('click', () => moveJoystick(-1, 0));
+      els.joyRightBtn.addEventListener('click', () => moveJoystick(1, 0));
+      els.joySelectBtn.addEventListener('click', () => activateGridFocusSelect('joystick-select'));
+      els.exportCsvBtn.addEventListener('click', exportCsv);
+      els.exportJsonBtn.addEventListener('click', exportJson);
+      els.copySummaryBtn.addEventListener('click', copySummary);
+      els.sendResultsToNotesBtn.addEventListener('click', sendResultsToNotes);
+      els.exportPngBtn.addEventListener('click', exportTargetPng);
+      if (els.pngScale) {
+        try { const savedPngScale = localStorage.getItem('aacTargetAccessDemoPngScale'); if (savedPngScale && Array.from(els.pngScale.options).some(o => o.value === savedPngScale)) els.pngScale.value = savedPngScale; } catch (e) { /* ignore */ }
+        els.pngScale.addEventListener('change', () => { try { localStorage.setItem('aacTargetAccessDemoPngScale', els.pngScale.value); } catch (e) { /* ignore */ } });
+      }
+      els.clearSavedBtn.addEventListener('click', clearSavedTests);
+      els.stage.addEventListener('pointermove', onPointerMove);
+      els.stage.addEventListener('click', onStageClick);
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('resize', handleResize);
+
+      updateTestTypeNote();
+      updateModeNote();
+      resizeCanvas();
+      loadNotes();
+      renderSavedTests();
+      if (getSavedTests().length) lastCompletedRecord = getSavedTests()[0];
+      updateLiveMetrics();
+      setRunningControls(false);
+    })();
+  </script>
+</body>
+</html>
